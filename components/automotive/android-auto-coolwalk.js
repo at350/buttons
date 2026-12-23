@@ -43,8 +43,8 @@ export default {
     .playing .pp .pa { display: block; }
     .sug { flex: 1; display: flex; gap: 8px; align-items: center; }
     .sug .av { flex: none; display: block; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #2a2d31; }
-    .drawer { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; gap: 10px 4px; border-radius: 16px; background: #1e1f22; opacity: 0; transform: scale(.94); pointer-events: none; transition: opacity .25s, transform .35s cubic-bezier(.2,0,0,1); }
-    .open .drawer { opacity: 1; transform: none; pointer-events: auto; }
+    .drawer { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; gap: 10px 4px; border-radius: 16px; background: #1e1f22; opacity: 0; transform: scale(.94); visibility: hidden; pointer-events: none; transition: opacity .25s, transform .35s cubic-bezier(.2,0,0,1), visibility 0s .25s; }
+    .open .drawer { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition-delay: 0s; }
     .ap { border: 0; background: transparent; color: #e3e3e3; font: inherit; font-size: 10px; display: grid; justify-items: center; gap: 4px; cursor: pointer; }
     .ap .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; transition: transform .2s; }
     .ap:hover .dot { transform: scale(1.08); }
@@ -75,7 +75,7 @@ export default {
     const tabs = [...root.querySelectorAll('.tab')], mic = root.querySelector('.mic');
     const setDrawer = (on) => { main.classList.toggle('open', on); grid.setAttribute('aria-pressed', String(on)); };
     grid.addEventListener('click', () => setDrawer(!main.classList.contains('open')));
-    root.querySelectorAll('.ap').forEach((a) => a.addEventListener('click', () => setDrawer(false)));
+    root.querySelectorAll('.ap').forEach((a) => a.addEventListener('click', () => { setDrawer(false); grid.focus({ preventScroll: true }); }));
     tabs.forEach((t) => t.addEventListener('click', () => { tabs.forEach((o) => o.setAttribute('aria-pressed', String(o === t))); setDrawer(false); }));
     pp.addEventListener('click', () => { const on = stage.classList.toggle('playing'); pp.setAttribute('aria-pressed', String(on)); });
     mic.addEventListener('click', () => mic.setAttribute('aria-pressed', String(mic.getAttribute('aria-pressed') !== 'true')));

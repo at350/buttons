@@ -36,7 +36,7 @@ export default {
   `,
   html: `
     <div class="wrap">
-      <button class="trig" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="cb-list"><span class="val">Select framework...</span>${L('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>')}</button>
+      <button class="trig" type="button" role="combobox" aria-label="Framework" aria-haspopup="listbox" aria-expanded="false" aria-controls="cb-list"><span class="val">Select framework...</span>${L('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>')}</button>
       <div class="pop">
         <div class="in">${L('<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>')}<input type="text" placeholder="Search framework..." aria-label="Search framework" role="combobox" aria-expanded="true" aria-controls="cb-list" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false"></div>
         <div class="list" id="cb-list" role="listbox" aria-label="Frameworks">

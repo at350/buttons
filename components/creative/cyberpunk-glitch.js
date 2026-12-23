@@ -25,7 +25,7 @@ export default {
     .btn:hover { background: #ffd60a; }
     .btn:active { transform: translate(2px, 2px); }
     .btn[aria-pressed="true"] { --c: #00f0ff; }
-    .btn:focus-visible { outline: 0; }
+    .btn:focus-visible { outline: 0; box-shadow: inset 0 0 0 4px var(--c), inset 0 0 0 6px #0d0d0d; } /* inside: the clip-path would cut an outline off */
     .tag {
       position: absolute; right: 6px; bottom: 3px; font-size: 7px; letter-spacing: .1em; opacity: .75;
       pointer-events: none;

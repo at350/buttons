@@ -25,7 +25,7 @@ const wsUrl = await new Promise((res, rej) => {
   let buf = '';
   chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
   chrome.on('exit', (c) => rej(new Error('chrome exited ' + c)));
-  setTimeout(() => rej(new Error('chrome did not start')), 15000);
+  setTimeout(() => rej(new Error('chrome did not start')), 60000);
 });
 const ws = new WebSocket(wsUrl);
 await new Promise((r) => (ws.onopen = r));

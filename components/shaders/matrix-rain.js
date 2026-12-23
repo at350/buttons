@@ -27,6 +27,7 @@ export default {
     const pick = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
     const cells = Array.from({ length: COLS * ROWS }, pick);
     const drops = Array.from({ length: COLS }, () => ({ y: Math.random() * (ROWS + 14) - 4, v: 5 + Math.random() * 7, len: 8 + Math.random() * 10 }));
+    const still = matchMedia('(prefers-reduced-motion: reduce)'); // then it moves only while in use
     let raf = 0, last = 0, acc = 0, hover = 0, hoverT = 0, press = 0, vis = false, io = null, dead = false;
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -64,7 +65,7 @@ export default {
         hover += (hoverT - hover) * Math.min(1, s * 8); press = Math.max(0, press - s * 1.6);
         step(s); draw();
       }
-      if (vis || hoverT || press > 0) raf = requestAnimationFrame(tick);
+      if ((vis && !still.matches) || hoverT || press > 0) raf = requestAnimationFrame(tick);
     };
     const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     for (let i = 0; i < 20; i++) step(1 / 30);

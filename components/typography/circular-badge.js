@@ -48,7 +48,6 @@ export default {
     .btn:hover .ar { transform: rotate(-45deg); }
     .btn.on .ar { transform: rotate(90deg); }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .ring { animation-duration: 60s !important; } }
   `,
   html: `<button class="btn" type="button" aria-pressed="false" aria-label="Open for work"><svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><defs><path id="ty-cb-p" d="M66 66 m-48 0 a48 48 0 1 1 96 0 a48 48 0 1 1 -96 0"/></defs><text textLength="301" lengthAdjust="spacing"><textPath href="#ty-cb-p" startOffset="0">OPEN · FOR · WORK · OPEN · FOR · WORK ·</textPath></text></svg><svg class="ar" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>`,
   init(root) {

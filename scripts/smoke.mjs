@@ -12,7 +12,7 @@ const wsUrl = await new Promise((res, rej) => {
   let buf = '';
   chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
   chrome.on('exit', (c) => rej(new Error('chrome exited ' + c)));
-  setTimeout(() => rej(new Error('chrome did not start')), 15000);
+  setTimeout(() => rej(new Error('chrome did not start')), 60000);
 });
 
 const ws = new WebSocket(wsUrl);
@@ -117,26 +117,26 @@ await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-m
 await send('Page.reload', {}, sessionId);
 await new Promise((r) => setTimeout(r, 1000));
 const reduced = await motion();
-// 6. still with the preference, shaders only: each draws its first frame, then nothing until it is used
+// 6. still with the preference, shaders only: each draws its first frame, then no frame is requested until one is used
 await evaluate(() => localStorage.setItem('buttons.categories', '["shaders"]'));
-const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__draws = 0; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { window.__draws++; return d.apply(this, a); };' }, sessionId);
+const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__draws = window.__frames = 0; const f = requestAnimationFrame.bind(window); window.requestAnimationFrame = (fn) => { window.__frames++; return f(fn); }; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { window.__draws++; return d.apply(this, a); };' }, sessionId);
 await send('Page.reload', {}, sessionId);
 await new Promise((r) => setTimeout(r, 2000));
 const shaders = await evaluate(async () => {
   let last = 0;
-  for (let i = 0; i < 12; i++) { // until a whole second passes without a draw
-    last = window.__draws;
+  for (let i = 0; i < 12; i++) { // until a whole second passes without a frame
+    last = window.__frames;
     await new Promise((r) => setTimeout(r, 1000));
-    if (last && window.__draws === last) break;
+    if (last && window.__frames === last) break;
   }
-  return { draws: window.__draws, inLastSecond: window.__draws - last };
+  return { draws: window.__draws, framesInLastSecond: window.__frames - last };
 });
 await evaluate(() => localStorage.removeItem('buttons.categories'));
 await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, sessionId);
 await send('Emulation.setEmulatedMedia', { features: [] }, sessionId);
 out.reducedMotion = { loopsNormally: normal.loops.length, hosts: reduced.hosts, loops: reduced.loops, movingControls: reduced.movingControls, shaders };
 out.browserErrors = [...logged];
-const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length && shaders.draws > 0 && !shaders.inLastSecond;
+const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length && shaders.draws > 0 && !shaders.framesInLastSecond;
 
 console.log(JSON.stringify(out, null, 2));
 if (process.env.SHOT) {

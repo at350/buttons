@@ -40,7 +40,7 @@ export default {
     .go:hover { background: rgba(95,212,255,.2); }
     .go.on { background: #5fd4ff; color: #02121a; text-shadow: none; }
     .lock .go { background: #e6f8ff; color: #02121a; }
-    .go:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+    .go:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
   `,
   html: `<div class="stage"><div class="hd"><span>GIPSY DANGER</span><span>MARK-3</span></div>
     <div class="hs"><div class="col"><div class="scan l"><span class="rd">00</span><svg viewBox="110 -850 740 740" aria-hidden="true"><defs><clipPath id="cl"><rect x="100" y="-120" width="760" height="0"/></clipPath><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f8ff"/><stop offset="1" stop-color="#2aa7e0"/></linearGradient></defs><path class="h" d="${HEMI[0]}"/><path class="h" d="${HEMI[1]}"/><path class="lv" clip-path="url(#cl)" d="${HEMI[0]}"/><path class="o" d="${BRAIN}"/></svg></div>LEFT HEMISPHERE</div>
