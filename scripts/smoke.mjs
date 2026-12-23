@@ -2,29 +2,12 @@
 // Headless integration check: loads the live page, verifies every element mounts without errors,
 // measures row packing, and exercises the infinite feed (eviction + refill).
 // Usage: node scripts/smoke.mjs [url]   (default http://127.0.0.1:4173/)
-// Needs a Chromium binary: set CHROME=/path/to/binary, or it looks in the Playwright cache.
-import { spawn } from 'node:child_process';
-import { readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { homedir } from 'node:os';
+// Needs a Chromium binary: set CHROME=/path/to/binary, or scripts/chrome.mjs looks for one.
+import { launchChrome } from './chrome.mjs';
 
 const URL_ = process.argv[2] || 'http://127.0.0.1:4173/';
 
-function findChrome() {
-  if (process.env.CHROME) return process.env.CHROME;
-  const cache = join(homedir(), 'Library/Caches/ms-playwright');
-  if (existsSync(cache)) {
-    const dirs = readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse();
-    for (const d of dirs) {
-      const p = join(cache, d, 'chrome-headless-shell-mac-arm64/chrome-headless-shell');
-      if (existsSync(p)) return p;
-    }
-  }
-  for (const p of ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge']) if (existsSync(p)) return p;
-  throw new Error('No Chromium found; set CHROME=/path/to/binary');
-}
-
-const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', '--window-size=1280,900', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--use-mock-keychain', '--no-default-browser-check', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const chrome = launchChrome(['--headless=new', '--remote-debugging-port=0', '--window-size=1280,900', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--use-mock-keychain', '--no-default-browser-check', 'about:blank']);
 const wsUrl = await new Promise((res, rej) => {
   let buf = '';
   chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
@@ -36,12 +19,14 @@ const ws = new WebSocket(wsUrl);
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
 const pending = new Map();
-ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+const logged = new Set(); // errors the browser logs itself (bad SVG attributes, ...), which no console.error hook sees
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && m.params.entry.source !== 'network') logged.add(m.params.entry.text.slice(0, 200)); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
 const send = (method, params = {}, sessionId) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 
 const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
 await send('Page.enable', {}, sessionId);
+await send('Log.enable', {}, sessionId);
 await send('Page.navigate', { url: URL_ + (URL_.includes('?') ? '&' : '?') + 'smoke=' + Date.now() }, sessionId);
 await new Promise((r) => setTimeout(r, 4000));
 
@@ -116,6 +101,43 @@ const out = await evaluate(async () => {
   };
 });
 
+// 5. prefers-reduced-motion: no CSS loop is left in the feed, and the page's own controls do not move.
+// The same count without the preference must not be 0, or the check would prove nothing.
+const motion = () => evaluate(async () => {
+  for (let i = 0; i < 100 && !document.querySelector('#flow > .row'); i++) await new Promise((r) => setTimeout(r, 100));
+  const hosts = [...document.querySelectorAll('#flow .item')];
+  return {
+    hosts: hosts.length,
+    loops: hosts.flatMap((h) => h.shadowRoot.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map(() => h.dataset.id)),
+    movingControls: ['filter', 'filter-panel', 'toast'].filter((i) => /transform|all/.test(getComputedStyle(document.getElementById(i)).transitionProperty)),
+  };
+});
+const normal = await motion();
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
+await send('Page.reload', {}, sessionId);
+await new Promise((r) => setTimeout(r, 1000));
+const reduced = await motion();
+// 6. still with the preference, shaders only: each draws its first frame, then nothing until it is used
+await evaluate(() => localStorage.setItem('buttons.categories', '["shaders"]'));
+const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__draws = 0; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { window.__draws++; return d.apply(this, a); };' }, sessionId);
+await send('Page.reload', {}, sessionId);
+await new Promise((r) => setTimeout(r, 2000));
+const shaders = await evaluate(async () => {
+  let last = 0;
+  for (let i = 0; i < 12; i++) { // until a whole second passes without a draw
+    last = window.__draws;
+    await new Promise((r) => setTimeout(r, 1000));
+    if (last && window.__draws === last) break;
+  }
+  return { draws: window.__draws, inLastSecond: window.__draws - last };
+});
+await evaluate(() => localStorage.removeItem('buttons.categories'));
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, sessionId);
+await send('Emulation.setEmulatedMedia', { features: [] }, sessionId);
+out.reducedMotion = { loopsNormally: normal.loops.length, hosts: reduced.hosts, loops: reduced.loops, movingControls: reduced.movingControls, shaders };
+out.browserErrors = [...logged];
+const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length && shaders.draws > 0 && !shaders.inLastSecond;
+
 console.log(JSON.stringify(out, null, 2));
 if (process.env.SHOT) {
   await evaluate(() => { scrollTo(0, 0); return new Promise((r) => setTimeout(r, 600)); });
@@ -126,5 +148,5 @@ if (process.env.SHOT) {
 }
 ws.close();
 chrome.kill();
-const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0;
+const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0 && motionOk && !logged.size;
 process.exit(ok ? 0 : 1);
