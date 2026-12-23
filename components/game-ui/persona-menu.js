@@ -37,7 +37,7 @@ export default {
     .mi.sel .echo { opacity: 1; }
     .mi.sel .ch { color: #000; }
     .mi.sel .ch.inv { background: #000; color: #fff; }
-    .mi:focus-visible { outline: none; }
+    .mi:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
     .mi:focus-visible .bg { box-shadow: none; background: #fff; }
     .mi:focus-visible .ch { color: #000; }
   `,

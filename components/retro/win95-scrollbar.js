@@ -16,6 +16,7 @@ export default {
     .rows { position: absolute; left: 0; right: 0; top: 0; }
     .rows div { height: 13px; padding: 0 2px; white-space: nowrap; cursor: default; }
     .rows div.sel { background: #000080; color: #fff; }
+    .content:focus-visible { outline: 1px dotted #000; outline-offset: -1px; } /* the selected row may be scrolled out of view */
     .content:focus-visible .rows div.sel { outline: 1px dotted #fff; outline-offset: -1px; }
     .sb { width: 16px; display: flex; flex-direction: column; flex: none;
       background-color: #c0c0c0; background-image: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%); background-size: 2px 2px; }

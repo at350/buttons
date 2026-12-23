@@ -20,10 +20,10 @@ export default {
     .dash svg { width: 15px; height: 15px; }
     button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
     .main { position: relative; flex: 1; min-width: 0; }
-    .v { position: absolute; inset: 0; display: flex; gap: 6px; transition: opacity .3s, transform .35s cubic-bezier(.32,.72,0,1); }
-    .np-full { opacity: 0; transform: scale(.96); pointer-events: none; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(160deg, var(--a), #111 80%); }
-    .full .np-full { opacity: 1; transform: none; pointer-events: auto; }
-    .full .dashv { opacity: 0; transform: scale(1.03); pointer-events: none; }
+    .v { position: absolute; inset: 0; display: flex; gap: 6px; transition: opacity .3s, transform .35s cubic-bezier(.32,.72,0,1), visibility 0s; }
+    .np-full { opacity: 0; transform: scale(.96); visibility: hidden; transition-delay: 0s, 0s, .3s; pointer-events: none; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(160deg, var(--a), #111 80%); }
+    .full .np-full { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; pointer-events: auto; }
+    .full .dashv { opacity: 0; transform: scale(1.03); visibility: hidden; transition-delay: 0s, 0s, .3s; pointer-events: none; }
     .map { position: relative; flex: 1.15; border-radius: 10px; overflow: hidden; background: #1f1f21; }
     .map img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
     .eta { position: absolute; left: 6px; bottom: 6px; right: 6px; padding: 5px 7px; border-radius: 7px; background: rgba(28,28,30,.92); }

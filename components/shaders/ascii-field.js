@@ -39,6 +39,7 @@ export default {
         }
       }
     }
+    const still = matchMedia('(prefers-reduced-motion: reduce)'); // then it moves only while in use
     let raf = 0, t = 0, last = 0, hover = 0, hoverT = 0, press = 0, inv = false, mx = .5, my = .5, px = .5, py = .5, vis = false, lastDraw = 0, dead = false;
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
@@ -70,7 +71,7 @@ export default {
       lastDraw = now; t += dt;
       hover += (hoverT - hover) * Math.min(1, dt * 8); press = Math.max(0, press - dt * 1.4);
       draw();
-      if (hoverT || hover > .01 || press > 0 || vis) raf = requestAnimationFrame(tick);
+      if (hoverT || hover > .01 || press > 0 || (vis && !still.matches)) raf = requestAnimationFrame(tick);
     };
     const kick = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     const pos = (e) => { const r = cv.getBoundingClientRect(); if (r.width) { mx = (e.clientX - r.left) / r.width; my = (e.clientY - r.top) / r.height; } };

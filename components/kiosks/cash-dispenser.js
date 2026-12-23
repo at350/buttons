@@ -19,7 +19,7 @@ export default {
     .shutter { position: absolute; inset: 0; background: repeating-linear-gradient(#77797e 0 3px, #5b5d61 3px 5px); transition: transform .4s ease; }
     .guide { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 6px; border-radius: 3px; background: #1c4a22; }
     .stage.open .shutter { transform: translateY(-100%); }
-    .stage.open .guide { animation: blink .5s steps(1) infinite; }
+    .stage.open .guide { background: #3cff6a; box-shadow: 0 0 10px 2px rgba(60,255,106,.7); animation: blink .5s steps(1) infinite; } /* lit if the blink is stopped */
     @keyframes blink { 0%, 49% { background: #3cff6a; box-shadow: 0 0 10px 2px rgba(60,255,106,.7); } 50% { background: #1c4a22; box-shadow: none; } }
     .stage.open.cash .bill:nth-child(1) { transform: translate(-5px, -58px) rotate(-3deg); }
     .stage.open.cash .bill:nth-child(2) { transform: translate(3px, -61px) rotate(1.5deg); }

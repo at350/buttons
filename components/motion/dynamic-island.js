@@ -21,7 +21,7 @@ export default {
     .isl[data-s="call"] { --w: 168px; }
     .isl[data-s="idle"]:hover { --w: 126px; --h: 36px; }
     .tap { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; border-radius: inherit; cursor: pointer; z-index: 3; }
-    .tap:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+    .tap:focus-visible { outline: 2px solid #0a84ff; outline-offset: -4px; }
     .isl[data-s="ring"] .tap { display: none; }
     .lay { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; filter: blur(6px); transform: scale(.86); transition: opacity .18s, filter .18s, transform .35s ${BOUNCY}; pointer-events: none; }
     .isl[data-s="ring"] .ringing, .isl[data-s="call"] .incall { opacity: 1; filter: none; transform: none; transition: opacity .3s .14s, filter .3s .14s, transform .6s .1s ${BOUNCY}; pointer-events: auto; }

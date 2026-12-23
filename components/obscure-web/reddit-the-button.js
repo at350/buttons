@@ -28,7 +28,7 @@ export default {
     .stage.open .cover { transform: translateY(-100%); pointer-events: none; }
     .stage.open .cover .o { display: block; } .stage.open .cover .c { display: none; }
     .cover:hover span { background: rgba(80,108,126,.8); }
-    .cover:focus-visible { outline: 3px solid #0079d3; outline-offset: 3px; }
+    .cover:focus-visible { outline: 3px solid #4db2ff; outline-offset: -5px; }
     .flair { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #555; min-height: 16px; white-space: nowrap; }
     .flair i { width: 12px; height: 12px; border-radius: 50%; background: #ddd; border: 1px solid #bbb; }
     .flair i.on { border-color: transparent; }

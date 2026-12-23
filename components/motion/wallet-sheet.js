@@ -33,9 +33,9 @@ export default {
     .tray {
       position: absolute; left: 8px; right: 8px; bottom: 8px; height: var(--h, 220px); border-radius: 30px; background: #fff; overflow: hidden;
       box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -12px rgba(0,0,0,.25);
-      transform: translateY(calc(100% + 16px)); transition: transform .55s ${SLIDE}, height .7s ${TRAY};
+      transform: translateY(calc(100% + 16px)); visibility: hidden; transition: transform .55s ${SLIDE}, height .7s ${TRAY}, visibility 0s .55s;
     }
-    .stage.open .tray { transform: none; }
+    .stage.open .tray { transform: none; visibility: visible; transition-delay: 0s; }
     .step { position: absolute; left: 0; right: 0; top: 0; padding: 20px 20px 0; opacity: 0; filter: blur(4px); transform: scale(.97); transition: opacity .18s, filter .18s, transform .3s ${SLIDE}; pointer-events: none; }
     .step.on { opacity: 1; filter: none; transform: none; transition: opacity .3s .12s, filter .3s .12s, transform .45s .08s ${SLIDE}; pointer-events: auto; }
     .hd { display: flex; align-items: center; gap: 10px; height: 32px; margin-bottom: 18px; }
@@ -119,7 +119,7 @@ export default {
       steps.forEach((s, k) => s.classList.toggle('on', k === i));
       tray.style.setProperty('--h', steps[i].offsetHeight + 'px');
       tray.classList.toggle('fin', i === 2);
-      cta.classList.toggle('c2', i === 1);
+      cta.classList.toggle('c2', i === 1); cta.setAttribute('aria-label', i === 1 ? 'Confirm' : 'Continue');
       suf.style.setProperty('--sw', (i === 1 ? sb : sa).offsetWidth + 'px');
       steps.forEach((st, k) => st.querySelectorAll('button').forEach((b) => (b.tabIndex = k === i ? 0 : -1)));
     };

@@ -32,7 +32,8 @@ export default {
       if (Math.abs(target - x) < .5 && Math.abs(v) < 1) { x = target; el.textContent = fmt.format(target); raf = 0; return; }
       raf = requestAnimationFrame(tick);
     };
-    const go = (to, from) => { if (from !== undefined) { x = from; v = 0; } target = to; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the value just appears
+    const go = (to, from) => { if (still.matches) { cancelAnimationFrame(raf); raf = 0; x = target = to; v = 0; el.textContent = fmt.format(to); return; } if (from !== undefined) { x = from; v = 0; } target = to; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(targets[k]); } });
     io.observe(el);
     btn.addEventListener('click', () => {

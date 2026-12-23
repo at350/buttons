@@ -21,6 +21,7 @@ export default {
     .mi .l { position: relative; }
     .mi:hover { color: #cfc4a6; }
     .mi.sel, .mi:focus-visible { color: #f3e7c4; text-shadow: 0 0 10px rgba(200,168,97,.55); outline: none; }
+    .mi:focus-visible { outline: 1px solid #e6d3a0; outline-offset: -3px; }
     .mi.sel::before, .mi:focus-visible::before { opacity: 1; }
     .mi.dim, .mi.dim:hover { color: #47433a; cursor: default; text-shadow: none; }
     .mi.chosen { animation: ch 600ms ease-out; }

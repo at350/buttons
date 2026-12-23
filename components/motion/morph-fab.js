@@ -21,12 +21,12 @@ export default {
     .box.open .fab svg { transform: rotate(135deg); }
     .act {
       position: absolute; top: 8px; left: calc(56px + (var(--i) - 1) * 52px); width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; cursor: pointer;
-      display: grid; place-items: center; opacity: 0; transform: scale(.3) translateX(-20px); pointer-events: none;
-      transition: transform .55s ${SPRING}, opacity .25s, background .2s; transition-delay: 0s;
+      display: grid; place-items: center; opacity: 0; transform: scale(.3) translateX(-20px); visibility: hidden; pointer-events: none;
+      transition: transform .55s ${SPRING}, opacity .25s, background .2s, visibility 0s; transition-delay: 0s, 0s, 0s, .25s;
     }
     .act:hover { background: rgba(255,255,255,.22); } .act:active { transform: scale(.9); transition-duration: .1s; }
     .act:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    .box.open .act { opacity: 1; transform: none; pointer-events: auto; transition-delay: calc(var(--i) * 55ms + 80ms); }
+    .box.open .act { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition-delay: calc(var(--i) * 55ms + 80ms), calc(var(--i) * 55ms + 80ms), 0s, 0s; }
     .act svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   `,
   html: `
@@ -41,7 +41,7 @@ export default {
     const box = root.querySelector('.box'), fab = root.querySelector('.fab');
     const set = (o) => { box.classList.toggle('open', o); fab.setAttribute('aria-expanded', String(o)); };
     fab.addEventListener('click', () => set(!box.classList.contains('open')));
-    root.querySelectorAll('.act').forEach((a) => a.addEventListener('click', () => set(false)));
+    root.querySelectorAll('.act').forEach((a) => a.addEventListener('click', () => { set(false); fab.focus({ preventScroll: true }); }));
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); fab.focus(); } });
   },
 };

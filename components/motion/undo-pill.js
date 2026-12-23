@@ -20,9 +20,9 @@ export default {
     .del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .pill {
       position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 70px) scale(.9); opacity: 0; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 8px 0 16px; border-radius: 999px;
-      background: #111; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); transition: transform .6s ${SPRING}, opacity .25s;
+      background: #111; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); visibility: hidden; transition: transform .6s ${SPRING}, opacity .25s, visibility 0s .25s;
     }
-    .stage.on .pill { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    .stage.on .pill { transform: translate(-50%, 0) scale(1); opacity: 1; visibility: visible; transition-delay: 0s; }
     .pill button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; transition: background .2s; }
     .pill button:hover { background: rgba(255,255,255,.26); } .pill button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
     .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #818cf8; transform-origin: left; transform: scaleX(1); }
@@ -36,14 +36,16 @@ export default {
     </div>`,
   init(root) {
     const stage = root.querySelector('.stage'), row = root.querySelector('.row'), n = root.querySelector('.n');
+    const del = root.querySelector('.del'), undo = root.querySelector('.pill button');
     let iv = 0, left = 5, rt = 0;
-    const stop = () => { clearInterval(iv); iv = 0; stage.classList.remove('on'); };
-    root.querySelector('.del').addEventListener('click', () => {
-      row.classList.add('gone'); left = 5; n.textContent = left; stage.classList.add('on');
+    const gone = (g) => { row.classList.toggle('gone', g); del.tabIndex = g ? -1 : 0; };
+    const stop = () => { clearInterval(iv); iv = 0; stage.classList.remove('on'); if (root.activeElement === undo) del.focus({ preventScroll: true }); };
+    del.addEventListener('click', () => {
+      clearTimeout(rt); gone(true); left = 5; n.textContent = left; stage.classList.add('on'); undo.focus({ preventScroll: true });
       clearInterval(iv);
-      iv = setInterval(() => { left--; n.textContent = Math.max(0, left); if (left <= 0) { stop(); clearTimeout(rt); rt = setTimeout(() => row.classList.remove('gone'), 1400); } }, 1000);
+      iv = setInterval(() => { left--; n.textContent = Math.max(0, left); if (left <= 0) { stop(); clearTimeout(rt); rt = setTimeout(() => gone(false), 1400); } }, 1000);
     });
-    root.querySelector('.pill button').addEventListener('click', () => { stop(); row.classList.remove('gone'); });
+    undo.addEventListener('click', () => { stop(); gone(false); });
     return () => { clearInterval(iv); clearTimeout(rt); };
   },
 };

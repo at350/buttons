@@ -4,6 +4,7 @@ import { loadComponents } from './components/manifest.js';
 const ROWS_PER_FILL = 6;   // rows appended per fill
 const MAX_ROWS = 90;       // live rows kept in the DOM; older rows are evicted into a spacer
 const POOL_MIN = 48;       // keep at least this many measured candidates ready for packing
+const FIRST_POOL_MIN = 24; // the same for the first screen: one pool covers it, so it paints before a second batch is mounted
 const POOL_FILL = 64;      // how many to mount into the measuring area at a time
 const WINDOW = 64;         // candidates the packer may choose from (keeps the feed random-ish)
 const H_SLACK = 48;        // px a stack's first element may exceed the current row height by
@@ -51,6 +52,7 @@ let allRegistry = [];   // every loaded element
 let registry = [];      // the elements currently in the feed (after the category filter)
 let order = [];
 let cursor = 0;
+let poolMin = POOL_MIN;
 const pool = []; // mounted + measured hosts waiting to be packed into a row
 let lastId = null; // id of the most recently placed element
 let packedW = 0;   // the width the live rows were packed for (NaN: rows of several widths)
@@ -197,7 +199,7 @@ const put = (parent, node) => (parent.moveBefore && parent.isConnected && node.i
 // The first candidate is always taken (randomness); the rest are best-fit from a window of candidates.
 // With `at`, the row goes into the feed before that node first, so placed hosts can move in with put().
 function buildRow(W, at) {
-  if (pool.length < POOL_MIN) fillPool();
+  if (pool.length < poolMin) fillPool();
   const row = document.createElement('div');
   row.className = 'row';
   // never place the same element right after itself (the packer can reorder across the shuffle seam), unless the
@@ -326,6 +328,13 @@ function appendRows(n = ROWS_PER_FILL) {
   lockRows(rows);
   evictTop();
   topUp();
+}
+
+// The first screen of an empty feed, in one go; the sentinel's observer adds the rows below it after the paint.
+function fillScreen() {
+  poolMin = FIRST_POOL_MIN;
+  do appendRows(2); while (document.documentElement.scrollHeight <= window.innerHeight + 200);
+  poolMin = POOL_MIN;
 }
 
 function prependRows(n = ROWS_PER_FILL) {
@@ -468,8 +477,9 @@ async function main() {
   let fontsDone = false;
   await Promise.race([fontsReady.then(() => { fontsDone = true; }), new Promise((r) => setTimeout(r, FONT_WAIT))]);
   mark('fonts-settled');
-  appendRows(ROWS_PER_FILL * 2);
+  fillScreen();
   mark('first-rows');
+  mark('screen-filled');
   if (!fontsDone) fontsReady.then(() => relockAll());
 
   const io = new IntersectionObserver((entries) => {
@@ -504,13 +514,6 @@ async function main() {
     rt = setTimeout(() => { rt = 0; if (flowWidth() !== packedW) repack(); }, 150);
   }, { passive: true });
 
-  const fill = () => {
-    if (document.documentElement.scrollHeight <= window.innerHeight + 200) {
-      appendRows();
-      requestAnimationFrame(fill);
-    } else mark('screen-filled');
-  };
-  requestAnimationFrame(fill);
 }
 
 // ---- category filter ----------------------------------------------------------
@@ -544,10 +547,7 @@ function resetFeed() {
   order = []; cursor = 0; lastId = null;
   setSpacer(0);
   window.scrollTo(0, 0);
-  appendRows(ROWS_PER_FILL * 2);
-  requestAnimationFrame(function fill() {
-    if (document.documentElement.scrollHeight <= window.innerHeight + 200) { appendRows(); requestAnimationFrame(fill); }
-  });
+  fillScreen();
 }
 
 function setupFilter() {

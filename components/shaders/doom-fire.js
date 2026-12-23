@@ -32,6 +32,8 @@ export default {
     const ctx = cv.getContext('2d'); if (!ctx) return;
     const img = ctx.createImageData(FW, FH), d = img.data;
     const fire = new Uint8Array(FW * FH);
+    const still = matchMedia('(prefers-reduced-motion: reduce)'); // then it moves only while in use
+    let cool = 0; // s left for the flames to die down after use
     let raf = 0, lit = false, flare = 0, acc = 0, clock = 0, last = 0, vis = true, io = null, dead = false;
     // Source row: white-hot (36) when lit; a flickering low ember bed at rest so it never looks dead.
     const feed = () => {
@@ -63,10 +65,11 @@ export default {
     const tick = (now) => {
       raf = 0;
       const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; acc += dt; flare = Math.max(0, flare - dt);
+      cool = lit || flare > 0 ? 2 : Math.max(0, cool - dt);
       let n = 0; while (acc > 1 / 30 && n < 3) { acc -= 1 / 30; step(); n++; }
       if (acc > 1 / 30) acc = 0;
       if (n) paint();
-      if (!dead && vis) raf = requestAnimationFrame(tick);
+      if (!dead && vis && (cool > 0 || !still.matches)) raf = requestAnimationFrame(tick);
     };
     const kick = () => { if (!raf && !dead && vis) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     for (let i = 0; i < 70; i++) step(); // prewarm: the ember bed is at its final look immediately
