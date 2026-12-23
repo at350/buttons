@@ -19,12 +19,14 @@ const ws = new WebSocket(wsUrl);
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
 const pending = new Map();
-ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+const logged = new Set(); // errors the browser logs itself (bad SVG attributes, ...), which no console.error hook sees
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && m.params.entry.source !== 'network') logged.add(m.params.entry.text.slice(0, 200)); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
 const send = (method, params = {}, sessionId) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 
 const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
 await send('Page.enable', {}, sessionId);
+await send('Log.enable', {}, sessionId);
 await send('Page.navigate', { url: URL_ + (URL_.includes('?') ? '&' : '?') + 'smoke=' + Date.now() }, sessionId);
 await new Promise((r) => setTimeout(r, 4000));
 
@@ -115,9 +117,26 @@ await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-m
 await send('Page.reload', {}, sessionId);
 await new Promise((r) => setTimeout(r, 1000));
 const reduced = await motion();
+// 6. still with the preference, shaders only: each draws its first frame, then nothing until it is used
+await evaluate(() => localStorage.setItem('buttons.categories', '["shaders"]'));
+const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__draws = 0; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { window.__draws++; return d.apply(this, a); };' }, sessionId);
+await send('Page.reload', {}, sessionId);
+await new Promise((r) => setTimeout(r, 2000));
+const shaders = await evaluate(async () => {
+  let last = 0;
+  for (let i = 0; i < 12; i++) { // until a whole second passes without a draw
+    last = window.__draws;
+    await new Promise((r) => setTimeout(r, 1000));
+    if (last && window.__draws === last) break;
+  }
+  return { draws: window.__draws, inLastSecond: window.__draws - last };
+});
+await evaluate(() => localStorage.removeItem('buttons.categories'));
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, sessionId);
 await send('Emulation.setEmulatedMedia', { features: [] }, sessionId);
-out.reducedMotion = { loopsNormally: normal.loops.length, hosts: reduced.hosts, loops: reduced.loops, movingControls: reduced.movingControls };
-const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length;
+out.reducedMotion = { loopsNormally: normal.loops.length, hosts: reduced.hosts, loops: reduced.loops, movingControls: reduced.movingControls, shaders };
+out.browserErrors = [...logged];
+const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length && shaders.draws > 0 && !shaders.inLastSecond;
 
 console.log(JSON.stringify(out, null, 2));
 if (process.env.SHOT) {
@@ -129,5 +148,5 @@ if (process.env.SHOT) {
 }
 ws.close();
 chrome.kill();
-const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0 && motionOk;
+const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0 && motionOk && !logged.size;
 process.exit(ok ? 0 : 1);

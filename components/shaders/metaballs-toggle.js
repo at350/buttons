@@ -43,7 +43,8 @@ function shade(cv, el, w, h, fs, o = {}) {
   };
   const ease = (a, b, k) => (Math.abs(b - a) < .002 ? b : a + (b - a) * k);
   const using = () => s.hoverT > 0 || s.hover !== s.hoverT || s.press > 0 || s.value !== s.valueT || s.down || (o.busy ? o.busy(s) : false);
-  const loops = () => !!(o.idle && (!o.idleWhen || o.idleWhen(s))); // an idle loop, running while in view
+  const still = matchMedia('(prefers-reduced-motion: reduce)'); // then a shader moves only while in use
+  const loops = () => !!(o.idle && !still.matches && (!o.idleWhen || o.idleWhen(s))); // an idle loop, running while in view
   const idling = () => vis && loops();
   const busy = () => using() || idling();
   const tick = (now) => {
