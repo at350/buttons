@@ -16,7 +16,9 @@ const IDLE_MARGIN = '200px 0px'; // how far outside the viewport animations keep
 // all live elements, and Chromium does not throttle offscreen main-thread animations on its own.
 const BASE_CSS = ':host{display:block;max-width:100%}*,*::before,*::after{box-sizing:border-box}'
   + ':host([data-idle]),:host([data-idle])::before,:host([data-idle])::after,' // the host itself too
-  + ':host([data-idle]) *,:host([data-idle]) *::before,:host([data-idle]) *::after{animation-play-state:paused!important}';
+  + ':host([data-idle]) *,:host([data-idle]) *::before,:host([data-idle]) *::after{animation-play-state:paused!important}'
+  // Reduced motion: loops stop and one-shots jump to their end. Not `animation: none`, so `animationend` still fires.
+  + '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}';
 
 const flow = document.getElementById('flow');
 const measure = document.getElementById('measure');

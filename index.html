@@ -138,6 +138,14 @@
     pointer-events: none; opacity: .35; font-size: 13px; letter-spacing: .1em;
   }
   #boot.hidden { display: none; }
+
+  /* the page's own controls fade without moving (elements: BASE_CSS in app.js) */
+  @media (prefers-reduced-motion: reduce) {
+    #filter { transition: opacity .15s; }
+    #filter:active, #filter-panel[hidden] { transform: none; }
+    #filter-panel { transition: opacity .14s, display .14s allow-discrete; }
+    #toast { transform: translate(-50%, -160%); transition: opacity .15s; }
+  }
 </style>
 </head>
 <body>

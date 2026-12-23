@@ -83,6 +83,10 @@ export default {
    the page sets `data-idle` on its host and pauses every CSS animation in it (`animation-play-state: paused`);
    they pick up where they stopped when it comes back. Don't depend on a CSS animation running offscreen. Web
    Animations (`element.animate`), transitions and JS loops are not paused: stop those yourself, as above.
+   **Reduced motion.** With `prefers-reduced-motion: reduce` the page runs every CSS animation once, in 0.01 ms, so
+   loops stop and one-shots jump to their end (`animationend` still fires). The element must look right with its
+   loops stopped: keep content out of keyframes that only a running loop shows. Transitions, SMIL, Web Animations
+   and JS loops are not covered.
    **WebGL shares one context budget.** Chrome keeps ~16 contexts per page, and with the shaders filter on more
    shaders than that are on screen at once, so a WebGL element uses the `shade()` helper inlined in
    `components/shaders/*.js` instead of holding its own context. It gets a context only within half a screen of

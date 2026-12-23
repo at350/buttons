@@ -99,6 +99,26 @@ const out = await evaluate(async () => {
   };
 });
 
+// 5. prefers-reduced-motion: no CSS loop is left in the feed, and the page's own controls do not move.
+// The same count without the preference must not be 0, or the check would prove nothing.
+const motion = () => evaluate(async () => {
+  for (let i = 0; i < 100 && !document.querySelector('#flow > .row'); i++) await new Promise((r) => setTimeout(r, 100));
+  const hosts = [...document.querySelectorAll('#flow .item')];
+  return {
+    hosts: hosts.length,
+    loops: hosts.flatMap((h) => h.shadowRoot.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map(() => h.dataset.id)),
+    movingControls: ['filter', 'filter-panel', 'toast'].filter((i) => /transform|all/.test(getComputedStyle(document.getElementById(i)).transitionProperty)),
+  };
+});
+const normal = await motion();
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
+await send('Page.reload', {}, sessionId);
+await new Promise((r) => setTimeout(r, 1000));
+const reduced = await motion();
+await send('Emulation.setEmulatedMedia', { features: [] }, sessionId);
+out.reducedMotion = { loopsNormally: normal.loops.length, hosts: reduced.hosts, loops: reduced.loops, movingControls: reduced.movingControls };
+const motionOk = normal.loops.length > 0 && reduced.hosts > 0 && !reduced.loops.length && !reduced.movingControls.length;
+
 console.log(JSON.stringify(out, null, 2));
 if (process.env.SHOT) {
   await evaluate(() => { scrollTo(0, 0); return new Promise((r) => setTimeout(r, 600)); });
@@ -109,5 +129,5 @@ if (process.env.SHOT) {
 }
 ws.close();
 chrome.kill();
-const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0;
+const ok = out.nErrors === 0 && out.zeroSized.length === 0 && !out.overflowX && out.wrappedRows === 0 && out.refillStable && out.topJump.visibleItems > 0 && motionOk;
 process.exit(ok ? 0 : 1);
